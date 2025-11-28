@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FRIDAY</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+       
+        #app-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 900px;
+            height: 90vh;
+            min-height: 600px;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.1);
+            background-color: white;
+            border: 1px solid #e2e8f0;
+        }
+
+        .message-bubble {
+            padding: 1rem 1.5rem;
+            border-radius: 1.5rem;
+            max-width: 80%;
+            word-wrap: break-word;
+            line-height: 1.6;
+            margin-bottom: 0.75rem;
+        }
+
+        .user-message {
+            background-color: #10b981;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 0.5rem;
+            box-shadow: 0 4px 6px rgba(16, 185, 129, 0.2);
+        }
+
+        .gemini-message {
+            background-color: #f1f5f9;
+            color: #1e293b;
+            align-self: flex-start;
+            border-bottom-left-radius: 0.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            margin: 1rem 1.5rem;
+            color: #64748b;
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            background-color: #64748b;
+            border-radius: 50%;
+            margin: 0 4px;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+        .dot:nth-child(3) { animation-delay: 0s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        .gemini-message pre {
+            background-color: #1e293b;
+            color: #f8fafc;
+            padding: 1.25rem;
+            border-radius: 0.75rem;
+            overflow-x: auto;
+            margin-top: 1rem;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+        }
+        .gemini-message code {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.95em;
+        }
+        .gemini-message h1, .gemini-message h2, .gemini-message h3 {
+            font-weight: 700;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+            line-height: 1.3;
+            color: #10b981;
+        }
+        .gemini-message ul, .gemini-message ol {
+            margin-left: 1.75rem;
+            margin-top: 0.75rem;
+            color: #334155;
+        }
+        .gemini-message li {
+            margin-bottom: 0.4rem;
+        }
+        .gemini-message strong {
+            color: #0d9488;
+        }
+
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            #app-container { height: 95vh; border-radius: 1rem; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <header class="p-6 border-b border-gray-100 flex items-center justify-between bg-white">
+            <h1 class="text-2xl font-extrabold text-gray-900 flex items-center">
+                <svg class="w-7 h-7 mr-3 text-emerald-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM7 9a1 1 0 000 2h6a1 1 0 100-2H7z" clip-rule="evenodd"></path>
+                </svg>
+                <span class="tracking-wider">FRIDAY</span>
+            </h1>
+        </header>
+
+        <main id="chat-messages" class="flex-1 overflow-y-auto p-6 space-y-4 flex flex-col"></main>
+
+        <footer class="p-4 border-t border-gray-100 bg-gray-50">
+            <form id="chat-form" class="flex items-center space-x-3">
+                
+                <input type="file" id="file-input" accept="image/*,application/pdf" multiple class="hidden" />
+                <button
+                    type="button"
+                    id="attach-button"
+                    class="p-3 text-gray-600 rounded-xl transition duration-150 active:scale-95 bg-gray-200 hover:bg-gray-300 disabled:bg-gray-100 focus:ring-2 focus:ring-emerald-500"
+                    title="Attach File"
+                >
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.5 6.5-4.25-4.25a2 2 0 112.828-2.828l3.172 3.172"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.5 6.5-4.25-4.25a2 2 0 112.828-2.828l3.172 3.172"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.5 6.5-4.25-4.25a2 2 0 112.828-2.828l3.172 3.172"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4a2 2 0 012-2h2a2 2 0 012 2v2"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18v2a2 2 0 002 2h2a2 2 0 002-2v-2"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 12H4a2 2 0 00-2 2v2a2 2 0 002 2h2"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 12h2a2 2 0 012 2v2a2 2 0 01-2 2h-2"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 8l-4 4 4 4"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 8l4 4-4 4"></path>
+                    </svg>
+                </button>
+
+                <button
+                    type="button"
+                    id="mic-button"
+                    class="p-3 text-gray-600 rounded-xl transition duration-150 active:scale-95 bg-gray-200 hover:bg-gray-300 disabled:bg-gray-100 focus:ring-2 focus:ring-emerald-500"
+                    title="Start Speech Input"
+                >
+                    <svg id="mic-icon" class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                        <path fill-rule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4z" clip-rule="evenodd"></path>
+                        <path fill-rule="evenodd" d="M10 9a5 5 0 015 5v2a2 2 0 01-2 2H7a2 2 0 01-2-2v-2a5 5 0 015-5z" clip-rule="evenodd"></path>
+                    </svg>
+                </button>
+                
+                <input
+                    type="text"
+                    id="user-input"
+                    placeholder="Ask me anything..."
+                    class="flex-1 p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition duration-150"
+                    required
+                />
+                
+                <button
+                    type="button"
+                    id="voice-toggle-button"
+                    class="p-3 text-gray-600 rounded-xl transition duration-150 active:scale-95 bg-gray-200 hover:bg-gray-300 disabled:bg-gray-100 focus:ring-2 focus:ring-emerald-500"
+                    title="Toggle Voice Output"
+                >
+                    <svg id="voice-icon" class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                         <path d="M11 5.5a.5.5 0 01.5-.5h2a.5.5 0 010 1h-2a.5.5 0 01-.5-.5zm0 9a.5.5 0 01.5-.5h2a.5.5 0 010 1h-2a.5.5 0 01-.5-.5zm.5-4a.5.5 0 000 1h2a.5.5 0 000-1h-2z" fill-rule="evenodd" clip-rule="evenodd"/>
+                        <path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 3v14a1 1 0 01-1.617.78L4.542 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.542l3.841-3.784a1 1 0 011.002-.14z" clip-rule="evenodd"/>
+                    </svg>
+                </button>
+
+                <button
+                    type="submit"
+                    id="send-button"
+                    class="p-3 bg-emerald-500 text-white rounded-xl shadow-lg hover:bg-emerald-600 transition duration-150 active:scale-95 disabled:bg-emerald-300"
+                    disabled
+                >
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.424 4.755 4.755a1 1 0 001.414 0l1.414-1.414a1 1 0 000-1.414l-4.755-4.755 1.424-5a1 1 0 00-1.409-1.169l-14 7z"></path>
+                    </svg>
+                </button>
+            </form>
+        </footer>
+    </div>
+
+    <script type="module">
+        async function fetchWithRetry(url, options, maxRetries = 5) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) {
+                        return response;
+                    }
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                } catch (error) {
+                    if (i === maxRetries - 1) {
+                        console.error("Fetch failed after all retries:", error);
+                        throw error;
+                    }
+                    const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                    console.warn(`Retrying in ${delay}ms... (Attempt ${i + 1})`);
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+        }
+
+        
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const chatMessages = document.getElementById('chat-messages');
+        const sendButton = document.getElementById('send-button');
+        const micButton = document.getElementById('mic-button');
+        const voiceToggleButton = document.getElementById('voice-toggle-button');
+        const voiceIcon = document.getElementById('voice-icon');
+        
+        
+        const fileInput = document.getElementById('file-input');
+        const attachButton = document.getElementById('attach-button');
+        
+        let chatHistory = [];
+        let isGenerating = false;
+        
+        
+        let isListening = false;
+        let isVoiceEnabled = false; 
+
+        
+        let attachedFileParts = []; 
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const speechSynthesis = window.speechSynthesis;
+        const modelName = 'gemini-2.5-flash-preview-09-2025';
+        const apiKey = "AIzaSyA13rxAUfhLm9xxbeW-VF7rwUAU22SuRDU"; 
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+
+        function appendMessage(role, text, isMarkdown = false, fileInfo = null) {
+            const messageWrapper = document.createElement('div');
+            messageWrapper.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            const messageBubble = document.createElement('div');
+            messageBubble.className = `message-bubble ${role === 'user' ? 'user-message' : 'gemini-message'} shadow-md`;
+            
+            if (isMarkdown && role === 'model') {
+                messageBubble.innerHTML = markdownToHtml(text);
+            } else {
+                messageBubble.textContent = text;
+            }
+
+            if (fileInfo && role === 'user') {
+                const fileDisplay = document.createElement('div');
+                fileDisplay.className = 'mt-2 text-sm italic opacity-90';
+                fileDisplay.textContent = `Attached: ${fileInfo.length} file(s).`;
+                messageBubble.prepend(fileDisplay); 
+            }
+
+            messageWrapper.appendChild(messageBubble);
+            chatMessages.appendChild(messageWrapper);
+            
+            
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return messageBubble;
+        }
+        
+        
+        function appendFileChip(file) {
+            const chip = document.createElement('div');
+            chip.className = 'inline-flex items-center bg-emerald-100 text-emerald-800 text-sm font-medium px-3 py-1 rounded-full mr-2 mb-2 shadow-sm';
+            chip.textContent = file.name;
+
+            const removeButton = document.createElement('button');
+            removeButton.className = 'ml-2 text-emerald-800 hover:text-emerald-900 focus:outline-none';
+            removeButton.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+            removeButton.onclick = () => {
+                
+                attachedFileParts = attachedFileParts.filter(p => p.file.name !== file.name);
+                chip.remove();
+                
+                updateSendButtonStatus();
+            };
+            
+            chip.appendChild(removeButton);
+            
+            let filePreviewContainer = document.getElementById('file-preview-container');
+            if (!filePreviewContainer) {
+                filePreviewContainer = document.createElement('div');
+                filePreviewContainer.id = 'file-preview-container';
+                filePreviewContainer.className = 'p-2 border-t border-gray-200 mt-2 flex flex-wrap';
+                chatForm.before(filePreviewContainer);
+            }
+            filePreviewContainer.appendChild(chip);
+        }
+
+       
+        function markdownToHtml(markdownText) {
+            let html = markdownText
+                
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                
+                .replace(/```(.*?)```/gs, (match, p1) => {
+                    const lines = p1.trim().split('\n');
+                    const lang = lines[0].match(/^[a-zA-Z]+$/) ? lines.shift() : '';
+                    const codeContent = lines.join('\n');
+                    return `<pre><code${lang ? ` class="language-${lang}"` : ''}>${codeContent}</code></pre>`;
+                })
+                
+                .replace(/^- (.*)/gm, '<li>$1</li>');
+
+            
+            if (html.includes('<li>')) {
+                html = html.replace(/(<li>.*?<\/li>)/gs, '<ul>$1</ul>').replace(/<\/ul><ul>/g, '');
+            }
+            
+            
+            html = `<p>${html.trim().replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>')}</p>`;
+
+           
+            html = html.replace(/<p><pre/g, '<pre').replace(/<\/pre><\/p>/g, '</pre>');
+            html = html.replace(/<p><ul>/g, '<ul>').replace(/<\/ul><\/p>/g, '</ul>');
+            
+            return html;
+        }
+
+        function showTypingIndicator() {
+            const indicatorDiv = document.createElement('div');
+            indicatorDiv.id = 'typing-indicator';
+            indicatorDiv.className = 'typing-indicator';
+            indicatorDiv.innerHTML = `
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+            `;
+            chatMessages.appendChild(indicatorDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        
+        function hideTypingIndicator() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+        
+       
+        function updateSendButtonStatus() {
+            sendButton.disabled = isGenerating || (userInput.value.trim().length === 0 && attachedFileParts.length === 0);
+        }
+
+
+        function speakResponse(text) {
+            if (!isVoiceEnabled || !speechSynthesis) return;
+
+           
+            speechSynthesis.cancel();
+            
+            
+            const cleanText = text
+                .replace(/\*\*/g, '') 
+                .replace(/`/g, '')    
+                .replace(/[\n\r]/g, ' ') 
+                .trim();
+
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            
+           
+            const voices = speechSynthesis.getVoices();
+            const preferredVoice = voices.find(voice => voice.lang.startsWith('en-US'));
+            
+            if (preferredVoice) {
+                utterance.voice = preferredVoice;
+            }
+            
+            utterance.rate = 1.0; 
+            utterance.pitch = 1.0; 
+
+            speechSynthesis.speak(utterance);
+        }
+
+       
+        voiceToggleButton.addEventListener('click', () => {
+            isVoiceEnabled = !isVoiceEnabled;
+            if (isVoiceEnabled) {
+                
+                voiceIcon.innerHTML = `<path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 3v14a1 1 0 01-1.617.78L4.542 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.542l3.841-3.784a1 1 0 011.002-.14zM16.5 8a.5.5 0 000 1.954 7.5 7.5 0 010 6.092.5.5 0 00.5.5 8.5 8.5 0 000-8.592.5.5 0 00-.5.046zM14.5 12.5a.5.5 0 000 1.954 4.5 4.5 0 010-4.092.5.5 0 00.5.5 5.5 5.5 0 000-5.592.5.5 0 00-.5.046zM12.5 10.5a.5.5 0 000 1.954 1.5 1.5 0 010-4.092.5.5 0 00.5.5 2.5 2.5 0 000-5.592.5.5 0 00-.5.046z" clip-rule="evenodd"/>`;
+                voiceToggleButton.classList.replace('bg-gray-200', 'bg-emerald-500');
+                voiceToggleButton.classList.replace('text-gray-600', 'text-white');
+            } else {
+                voiceIcon.innerHTML = `<path d="M11 5.5a.5.5 0 01.5-.5h2a.5.5 0 010 1h-2a.5.5 0 01-.5-.5zm0 9a.5.5 0 01.5-.5h2a.5.5 0 010 1h-2a.5.5 0 01-.5-.5zm.5-4a.5.5 0 000 1h2a.5.5 0 000-1h-2z" fill-rule="evenodd" clip-rule="evenodd"/><path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 3v14a1 1 0 01-1.617.78L4.542 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.542l3.841-3.784a1 1 0 011.002-.14z" clip-rule="evenodd"/>`;
+                speechSynthesis.cancel();
+                voiceToggleButton.classList.replace('bg-emerald-500', 'bg-gray-200');
+                voiceToggleButton.classList.replace('text-white', 'text-gray-600');
+            }
+        });
+        
+        if (!SpeechRecognition) {
+            micButton.disabled = true;
+            micButton.title = "Speech Recognition not supported by this browser.";
+        } else {
+            const recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false; 
+            recognition.lang = 'en-IN'; 
+
+            
+            micButton.addEventListener('click', () => {
+                if (isListening) {
+                    recognition.stop();
+                } else {
+                    try {
+                        recognition.start();
+                    } catch (error) {
+                        
+                    }
+                }
+            });
+
+            recognition.onstart = () => {
+                isListening = true;
+                userInput.placeholder = "Listening... Speak now.";
+                micButton.classList.replace('bg-gray-200', 'bg-red-500');
+                micButton.classList.replace('text-gray-600', 'text-white');
+                micButton.title = "Click to stop recording";
+            };
+
+            
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                userInput.value = transcript;
+                
+                if (transcript.trim().length > 0) {
+                    sendMessage(transcript);
+                }
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                userInput.placeholder = "Ask me anything...";
+                micButton.classList.replace('bg-red-500', 'bg-gray-200');
+                micButton.classList.replace('text-white', 'text-gray-600');
+                micButton.title = "Start Speech Input";
+                updateSendButtonStatus();
+            };
+
+           
+            recognition.onerror = (event) => {
+                isListening = false;
+                userInput.placeholder = "Ask me anything...";
+                micButton.classList.replace('bg-red-500', 'bg-gray-200');
+                micButton.classList.replace('text-white', 'text-gray-600');
+                micButton.title = "Start Speech Input";
+                updateSendButtonStatus();
+
+                let errorMessage = `I ran into an error: ${event.error}. Please try again or type your message.`;
+                if (event.error === 'not-allowed') {
+                    errorMessage = "Microphone access denied. Please grant permission in your browser settings.";
+                } else if (event.error === 'no-speech') {
+                    errorMessage = "Did not detect any speech. Please try speaking louder or clearer.";
+                }
+                appendMessage('model', errorMessage, false);
+            };
+        }
+        
+        
+
+        
+        attachButton.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        
+        fileInput.addEventListener('change', async (event) => {
+            const files = event.target.files;
+            if (!files || files.length === 0) return;
+
+            
+            if (attachedFileParts.length + files.length > 4) {
+                 alert("You can attach a maximum of 4 files per message.");
+                 return;
+            }
+            
+            
+            for (const file of files) {
+                
+                if (file.size > 20 * 1024 * 1024) { 
+                    alert(`File "${file.name}" is too large (max 20MB).`);
+                    continue;
+                }
+                
+                
+                const base64Data = await fileToGenerativePart(file);
+                
+                const filePart = {
+                    inlineData: {
+                        data: base64Data,
+                        mimeType: file.type,
+                    },
+                    file: file 
+                };
+                
+                attachedFileParts.push(filePart);
+                appendFileChip(file); 
+            }
+            
+            updateSendButtonStatus();
+            
+            
+            fileInput.value = '';
+        });
+
+        
+        function fileToGenerativePart(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    
+                    const base64Data = reader.result.split(',')[1];
+                    resolve(base64Data);
+                };
+                reader.onerror = error => reject(error);
+                reader.readAsDataURL(file);
+            });
+        }
+        
+        
+
+        async function sendMessage(prompt) {
+            if (isGenerating || (prompt.trim().length === 0 && attachedFileParts.length === 0)) return;
+
+            isGenerating = true;
+            userInput.disabled = true;
+            sendButton.disabled = true;
+            attachButton.disabled = true;
+            micButton.disabled = true;
+            
+            
+            if (speechSynthesis && speechSynthesis.speaking) {
+                speechSynthesis.cancel();
+            }
+            
+            
+            const userContentParts = [];
+            
+            
+            const fileInfo = attachedFileParts.length > 0 ? attachedFileParts : null;
+            attachedFileParts.forEach(part => {
+                
+                userContentParts.push({ inlineData: part.inlineData }); 
+            });
+            
+            
+            if (prompt.trim().length > 0) {
+                 userContentParts.push({ text: prompt });
+            }
+            
+            
+            appendMessage('user', prompt || "(No text message)", true, fileInfo); 
+            
+            
+            const userContent = { role: "user", parts: userContentParts };
+            chatHistory.push(userContent);
+            
+            showTypingIndicator();
+
+            
+            attachedFileParts = []; 
+            const filePreviewContainer = document.getElementById('file-preview-container');
+            if (filePreviewContainer) filePreviewContainer.remove();
+
+            try {
+                const payload = {
+                    contents: chatHistory,
+                    generationConfig: {
+                
+                        temperature: 0.7, 
+                    },
+                   
+                    systemInstruction: {
+                        parts: [{ text: "You are a helpful and friendly AI assistant who is fluent in both English and Hinglish (a blend of Hindi and English). Always respond by prioritizing understanding the user's language, whether pure English, pure Hinglish, or a mix of both. Use markdown for formatting." }]
+                    },
+                };
+
+                const options = {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                };
+
+                const response = await fetchWithRetry(apiUrl, options);
+                const result = await response.json();
+
+                const candidate = result.candidates?.[0];
+                let modelText = "Sorry, I couldn't get a response. Please try again.";
+
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    modelText = candidate.content.parts[0].text;
+                } else if (result.error) {
+                    modelText = `Error: ${result.error.message}`;
+                }
+
+                hideTypingIndicator();
+                appendMessage('model', modelText, true);
+
+                speakResponse(modelText); 
+
+                const modelContent = { role: "model", parts: [{ text: modelText }] };
+                chatHistory.push(modelContent);
+
+            } catch (error) {
+                console.error('API Call Failed:', error);
+                hideTypingIndicator();
+                appendMessage('model', "I'm having trouble connecting to the AI right now. Please check your network connection and try again.", false);
+            } finally {
+                isGenerating = false;
+                userInput.disabled = false;
+                sendButton.disabled = false;
+                attachButton.disabled = false;
+                micButton.disabled = false;
+                userInput.value = '';
+                userInput.focus();
+                updateSendButtonStatus(); 
+            }
+        }
+        
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const prompt = userInput.value.trim();
+            
+            if (prompt.length > 0 || attachedFileParts.length > 0) {
+                sendMessage(prompt);
+            }
+        });
+    
+        userInput.addEventListener('input', updateSendButtonStatus);
+
+        
+        window.onload = () => {
+             userInput.focus();
+             updateSendButtonStatus();
+        }
+
+    </script>
+</body>
+</html>
